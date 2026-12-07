@@ -1,0 +1,27 @@
+# MetroEats dbt project, ALY6600 Final Project Milestone 3.
+# Layers: staging (views) -> intermediate (views) -> marts (tables).
+name: 'metroeats'
+version: '1.0.0'
+config-version: 2
+profile: 'metroeats'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  metroeats:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts

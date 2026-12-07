@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: One row per order line as exported. Casing fixed, types cast.
+    columns:
+      - name: order_status
+        description: >
+          Raw status had five casings for two values (M1 Observation 3). Counting
+          'cancelled' without the fix returns 348 instead of 584, so the platform
+          cancellation rate would read 6.9% instead of 11.7%. dim_order_profile is
+          built from these values, so a new spelling would also create a seventh
+          profile row and split every status report.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'cancelled']
+      - name: payment_method
+        description: >
+          Raw payment_method had five casings for three methods. Before the fix,
+          Apple Pay looked second by volume; after it, Apple Pay is last. Any new
+          value would break the payment_channel mapping in dim_order_profile.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['card', 'paypal', 'apple_pay']
+      - name: item_category
+        description: >
+          Raw category had 15 values for 5. A revenue-by-category report would
+          split Dessert into three rows and understate each one.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Appetizer', 'Entree', 'Side', 'Dessert', 'Drink']
+      - name: order_id
+        description: >
+          Required business key. A NULL order_id cannot be numbered into lines and
+          its tip could not be allocated, so the line would be silently lost.
+        data_tests:
+          - not_null
+
+  - name: stg_customers
+    description: One row per customer. Source of truth for customer attributes.
+    columns:
+      - name: customer_id
+        description: >
+          unique_key of snap_customers. A duplicate would make the snapshot record
+          two histories for one person, and the fact's point-in-time join would
+          match one order line to two customer versions, doubling its revenue.
+        data_tests:
+          - unique
+          - not_null
+      - name: loyalty_tier
+        description: >
+          The Type 2 attribute. A misspelled tier such as 'gold' would be read by
+          the check strategy as a real change and open a false new version.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']

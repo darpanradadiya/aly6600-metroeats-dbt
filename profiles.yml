@@ -1,0 +1,14 @@
+# Connection to BigQuery. Uses the gcloud login (oauth), so no key file
+# or password is stored in this repository.
+metroeats:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: aly6600-lab-1
+      dataset: aly6600_fp3
+      location: US
+      threads: 4
+      job_execution_timeout_seconds: 300
+      priority: interactive

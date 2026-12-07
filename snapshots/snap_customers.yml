@@ -1,0 +1,19 @@
+# SCD Type 2 snapshot of customers.
+#
+# Strategy: CHECK. The customers table has no updated_at column, so the
+# timestamp strategy is not possible. dbt compares the listed columns on each run.
+#
+# Tracked: loyalty_tier (the Type 2 business attribute) plus city, state and zip,
+# because a move should also open a new version for regional reporting.
+# Built on stg_customers so casing noise never records a fake change.
+snapshots:
+  - name: snap_customers
+    relation: ref('stg_customers')
+    description: >
+      History of every customer. A new row is added each time loyalty_tier,
+      city, state or zip changes.
+    config:
+      schema: snapshots
+      unique_key: customer_id
+      strategy: check
+      check_cols: ['loyalty_tier', 'city', 'state', 'zip']

@@ -1,0 +1,143 @@
+version: 2
+
+models:
+  - name: fct_order_line
+    description: >
+      Order line fact. Grain: one row per order line as exported. order_id and
+      order_line_nbr are degenerate dimensions.
+    columns:
+      - name: order_line_key
+        description: >
+          Primary key, built from order_id and order_line_nbr. A duplicate means
+          one export line became two fact rows, and every SUM of net_line_amount,
+          quantity and tip_allocated_amount would count that line twice.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_key
+        description: >
+          Points to the customer version valid on the order date. NULL would mean
+          the order date fell outside every version window, and the line would
+          disappear from every revenue-by-tier report.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: restaurant_key
+        description: >
+          A broken restaurant key drops the line from revenue by cuisine and by
+          restaurant, understating the ranking used in the window queries.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_key
+      - name: item_key
+        description: >
+          A broken item key drops the line from revenue by category.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_item')
+                field: item_key
+      - name: driver_key
+        description: >
+          A broken driver key drops the line, and its allocated tip, from tips
+          per driver.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_driver')
+                field: driver_key
+      - name: date_key
+        description: >
+          A date missing from dim_date removes the line from monthly trends and
+          from the running-total query.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: order_profile_key
+        description: >
+          Without a valid profile the line cannot be classed as delivered or
+          cancelled, so the cancellation rate would be computed on fewer lines.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_order_profile')
+                field: order_profile_key
+
+  - name: dim_customer
+    description: Customer dimension, SCD Type 2. One row per customer version.
+    columns:
+      - name: customer_key
+        description: >
+          Surrogate key. A duplicate key would join one fact row to two customer
+          rows and double that line's revenue in any tier report.
+        data_tests:
+          - unique
+          - not_null
+      - name: loyalty_tier
+        description: >
+          Only three tiers exist. A fourth value would appear as its own slice in
+          every tier comparison.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']
+
+  - name: dim_restaurant
+    description: Restaurant dimension. One row per restaurant.
+    columns:
+      - name: restaurant_key
+        description: >
+          Surrogate key. A duplicate would double every line of that restaurant
+          in revenue by cuisine.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_item
+    description: Menu item dimension. One row per item.
+    columns:
+      - name: item_key
+        description: Surrogate key. A duplicate would double revenue by category.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_driver
+    description: Driver dimension. One row per driver.
+    columns:
+      - name: driver_key
+        description: Surrogate key. A duplicate would double tips per driver.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_date
+    description: Date dimension. One row per day.
+    columns:
+      - name: date_key
+        description: >
+          A duplicate date would double every line ordered that day in the
+          monthly running total.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_order_profile
+    description: Junk dimension for payment method and order status.
+    columns:
+      - name: order_profile_key
+        description: >
+          One row per payment and status pair. A duplicate would double the
+          lines of that pair in the cancellation rate.
+        data_tests:
+          - unique
+          - not_null

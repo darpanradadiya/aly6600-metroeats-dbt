@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: int_order_lines
+    description: One row per order line with line numbers, net amounts and allocated tip.
+    columns:
+      - name: tip_allocated_amount
+        description: >
+          Tip split evenly across the lines of its order. Must never be NULL:
+          a NULL would drop out of SUM and understate the tips reported from
+          fct_order_line. Raw tip is NULL on 460 orders, so the COALESCE matters.
+        data_tests:
+          - not_null
+
+  - name: int_customer_versions
+    description: One row per customer version with business effective dates.
+    columns:
+      - name: customer_key
+        description: >
+          Surrogate key per version. A duplicate would make two dim_customer rows
+          share a key, so the fact relationship test could pass while a join
+          still fans out.
+        data_tests:
+          - unique
+          - not_null

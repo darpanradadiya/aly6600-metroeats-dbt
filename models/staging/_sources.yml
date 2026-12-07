@@ -1,0 +1,19 @@
+version: 2
+
+# Raw MetroEats export, loaded into BigQuery in Milestone 1 (dataset aly6600_fp).
+# Only the staging layer reads these, through the source() function.
+sources:
+  - name: metroeats_raw
+    database: aly6600-lab-1
+    schema: aly6600_fp
+    tables:
+      - name: orders
+        description: One row per order line item. Denormalized export.
+      - name: customers
+        description: One row per customer. Holds loyalty_tier, the Type 2 attribute.
+      - name: restaurants
+        description: One row per restaurant. Rows 41 and 42 are re-entered duplicates.
+      - name: menu_items
+        description: One row per menu item.
+      - name: drivers
+        description: One row per delivery driver.
